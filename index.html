@@ -1,0 +1,79 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pizza-ERP</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#203a32;font:16px/1.5 "DM Sans",system-ui,sans-serif}header{background:#193e35;color:white;padding:16px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{font: bold 24px Georgia;margin-right:auto}button,input,select{font:inherit;border:1px solid #aeb9ad;border-radius:7px;padding:8px 12px;background:white;color:#243f36}button{cursor:pointer}button:hover,button:focus-visible{background:#e8efd9}header input{width:125px}main{max-width:980px;margin:36px auto;padding:0 20px}h1{font:38px Georgia;margin:.4em 0}h2{font:24px Georgia}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.tile{text-align:left;padding:15px;display:grid;gap:4px}.tile b{color:#8e4226;font:600 14px monospace}label{display:grid;gap:4px}form.panel,article{background:white;border:1px solid #d5d9cd;border-radius:12px;padding:20px;margin-top:16px}form.panel{display:grid;gap:14px;max-width:650px}.primary{background:#225645;color:white}.primary:hover{color:#193e35}nav{display:flex;gap:8px;margin-bottom:16px}#msg{color:#90351b;font-weight:600}li{margin:5px 0}small{color:#627569}header form{display:flex;gap:4px}
+</style><header><strong>Pizza-ERP</strong><form id="cmd"><input aria-label="Transaktion / Transaction" placeholder="MMBE" list="codes" required><datalist id="codes"></datalist><button aria-label="Go">↵</button></form><select id="lang" aria-label="Sprache / Language"><option>DE</option><option>EN</option><option>ES</option></select></header><main><nav></nav><div id="msg" role="status"></div><section id="screen"></section></main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), key='pizza.erp.v1';
+let db, page='home';
+try{db=JSON.parse(localStorage.getItem(key))||{mat:[],loc:['0001'],stock:[],bp:[],bom:[],routes:[],orders:[],plan:null}}catch{document.body.textContent='Speicher nicht verfügbar / Storage unavailable / Almacenamiento no disponible';throw Error('Storage unavailable')}
+const lang=$('#lang');lang.value=localStorage.getItem('pizza.lang')||'DE';
+const t=s=>s.split('|')[['DE','EN','ES'].indexOf(lang.value)]||s.split('|')[0];
+const names={MM01:'Material anlegen|Create material|Crear material',BP:'Geschäftspartner|Business partners|Interlocutores comerciales',OX09:'Lagerorte|Storage locations|Almacenes',CS01:'Stückliste|Bill of materials|Lista de materiales',CA01:'Arbeitsplan|Routing|Hoja de ruta',MIGO:'Anfangsbestand buchen|Post opening stock|Registrar existencias iniciales',MMBE:'Bestandsübersicht|Stock overview|Resumen de existencias',VA01:'Kundenauftrag anlegen|Create sales order|Crear pedido de cliente',MD02:'Materialbedarf planen|Plan material requirements|Planificar necesidades',MD04:'Bedarf und Bestand|Requirements and stock|Necesidades y existencias',ME53N:'Bestellanforderungen|Purchase requisitions|Solicitudes de pedido'};
+const groups=[['Stammdaten|Master data|Datos maestros',['MM01','BP','CS01','CA01']],['Bestand und Einrichtung|Inventory and setup|Existencias y configuración',['MIGO','MMBE','OX09']],['Auftrag und Planung|Order and planning|Pedido y planificación',['VA01','MD02','MD04','ME53N']]];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mat=id=>db.mat.find(m=>m.id===id), loc=id=>id==='0001'?t('Vorrat|Pantry|Despensa'):id;
+const opt=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
+const materialOptions=list=>list.map(m=>opt(m.id,m.name+' · '+m.unit)).join('');
+const field=(s,h)=>'<label>'+t(s)+h+'</label>';
+const inp=(n,extra='')=>'<input required name="'+n+'" '+extra+'>';
+const select=(n,o)=>'<select required name="'+n+'">'+o+'</select>';
+const quantity=()=>field('Menge|Quantity|Cantidad',inp('qty','type="number" step="0.001" min="0.001" max="9999999"'));
+const list=rows=>rows.length?'<ul>'+rows.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'<p>'+t('Keine Einträge.|No entries.|Sin registros.')+'</p>';
+const sum=(id,place)=>db.stock.filter(x=>x.m===id&&(!place||place===x.loc)).reduce((a,x)=>a+x.qty,0);
+const num=v=>v.toLocaleString(lang.value.toLowerCase(),{maximumFractionDigits:6});
+function plan(){
+ const need={},result=[],children=id=>db.bom.filter(b=>b.parent===id);
+ for(const o of db.orders)need[o.m]=(need[o.m]||0)+o.qty;
+ const visited=new Set(),active=new Set(),order=[];
+ function visit(id){if(active.has(id))throw Error(t('Zyklus in Stückliste|Cyclic BOM|Lista circular'));if(visited.has(id))return;active.add(id);children(id).forEach(b=>visit(b.child));active.delete(id);visited.add(id);order.push(id)}
+ db.mat.forEach(m=>visit(m.id));
+ for(const id of order.reverse()){const gross=need[id]||0;if(!gross)continue;const net=Math.max(0,Math.round((gross-sum(id))*1e6)/1e6);result.push({id,gross,net});for(const b of children(id))need[b.child]=(need[b.child]||0)+net*b.qty}
+ return result
+}
+function go(p){page=p;$('#msg').textContent='';render()}
+function render(){
+ document.documentElement.lang=lang.value.toLowerCase();$('nav').innerHTML='<button data-go="home">'+t('Kacheln|Tiles|Mosaicos')+'</button><button data-go="command">'+t('Transaktionseingabe|Command entry|Introducir transacción')+'</button>';
+ $('#codes').innerHTML=Object.entries(names).map(([k,v])=>opt(k,t(v))).join('');
+ const screen=$('#screen');screen.innerHTML='<small>'+t('Werk 1000 · Privatküche|Plant 1000 · Home kitchen|Centro 1000 · Cocina de casa')+'</small><h1>'+t(names[page]|| (page==='home'?'Arbeitsbereich|Workspace|Área de trabajo':'Transaktionseingabe|Command entry|Introducir transacción'))+'</h1>';
+ if(page==='home'){for(const [g,codes] of groups)screen.innerHTML+='<h2>'+t(g)+'</h2><div class="grid">'+codes.map(k=>'<button class="tile" data-go="'+k+'"><b>'+k+'</b>'+t(names[k])+'</button>').join('')+'</div>';return}
+ if(page==='command'){$('#cmd input').focus();screen.innerHTML+='<p>'+t('Code oben eingeben und Enter drücken.|Enter a code above and press Enter.|Introduce el código arriba y pulsa Intro.')+'</p>';return}
+ const materials=materialOptions(db.mat),make=materialOptions(db.mat.filter(m=>m.kind==='E'));
+ let form='',rows=[],submit='Speichern|Save|Guardar',note='';
+ switch(page){
+ case 'MM01':form=field('Materialbezeichnung|Material name|Nombre del material',inp('name','maxlength="80"'))+field('Basismengeneinheit|Base unit|Unidad base',select('unit',['kg','g','L','ST'].map(u=>opt(u,u)).join('')))+field('Beschaffungsart|Procurement|Aprovisionamiento',select('kind',opt('F',t('F · Fremdbeschaffung|F · Purchase|F · Compra'))+opt('E',t('E · Eigenfertigung|E · Manufacture|E · Fabricación'))));rows=db.mat.map(m=>m.id+' · '+m.name+' · '+m.unit);break;
+ case 'BP':form=field('Name|Name|Nombre',inp('name','maxlength="80"'))+field('Rolle|Role|Función',select('role',opt('C',t('Kunde|Customer|Cliente'))+opt('S',t('Lieferant|Supplier|Proveedor'))));rows=db.bp.map(p=>p.name+' · '+t(p.role==='C'?'Kunde|Customer|Cliente':'Lieferant|Supplier|Proveedor'));break;
+ case 'OX09':form=field('Lagerortname|Location name|Nombre del almacén',inp('name','maxlength="40"'));rows=db.loc.map(loc);break;
+ case 'MIGO':form=field('Material',select('m',materials))+field('Lagerort|Location|Almacén',select('loc',db.loc.map(l=>opt(l,loc(l))).join('')))+quantity();note=t('561 · Menge in der Basismengeneinheit des Materials.|561 · Enter quantity in the base unit.|561 · Cantidad en la unidad base.');break;
+ case 'MMBE':rows=db.mat.flatMap(m=>db.loc.map(l=>m.name+' · '+loc(l)+' · '+num(sum(m.id,l))+' '+m.unit));break;
+ case 'CS01':form=field('Erzeugnis|Product|Producto',select('parent',make))+field('Komponente|Component|Componente',select('child',materials))+quantity();note=t('Komponentenmenge je einer Basiseinheit des Erzeugnisses.|Component quantity per base unit of product.|Cantidad de componente por unidad base del producto.');rows=db.bom.map(b=>mat(b.parent).name+' → '+mat(b.child).name+' · '+num(b.qty)+' '+mat(b.child).unit);break;
+ case 'CA01':form=field('Erzeugnis|Product|Producto',select('m',make))+field('Vorgang|Operation|Operación',inp('name'))+field('Arbeitsplatz|Work center|Puesto de trabajo',inp('work'))+field('Dauer (min)|Duration (min)|Duración (min)',inp('min','type="number" min="1"'));rows=db.routes.map(r=>mat(r.m).name+' · '+r.name+' · '+r.work+' · '+r.min+' min');break;
+ case 'VA01':form=field('Auftraggeber|Customer|Cliente',select('bp',db.bp.filter(p=>p.role==='C').map(p=>opt(p.id,p.name)).join('')))+field('Material',select('m',materials))+quantity()+field('Wunschtermin|Requested date|Fecha solicitada',inp('date','type="date"'));rows=db.orders.map(o=>o.date+' · '+mat(o.m).name+' · '+num(o.qty)+' '+mat(o.m).unit);break;
+ case 'MD02':note=t('Vereinfachter Lauf über alle Aufträge. Mengenplanung ohne Terminierung.|Simplified run across all orders. Quantity planning only.|Cálculo simplificado para todos los pedidos, sin programación de fechas.');submit='Planung starten|Run planning|Ejecutar planificación';form=' ';break;
+ case 'MD04':case 'ME53N':if(!db.plan)note=t('Bitte MD02 ausführen.|Run MD02 first.|Ejecuta MD02 primero.');else rows=db.plan.filter(r=>page==='MD04'||(r.net>0&&mat(r.id).kind==='F')).map(r=>{const m=mat(r.id);return m.name+' · '+(page==='MD04'?t('Bedarf|Demand|Necesidad')+' '+num(r.gross)+' · '+t('Bestand|Stock|Existencias')+' '+num(sum(m.id))+' · ':'')+t(m.kind==='F'?'BANF|Requisition|Solicitud':'Planauftrag|Planned order|Orden previsional')+' '+num(r.net)+' '+m.unit});break
+ }
+ if(form.includes('required name=')&&form.includes('></select>'))note+=' '+t('Zuerst die benötigten Stammdaten anlegen.|Create the required master data first.|Crea primero los datos maestros necesarios.');
+ screen.innerHTML+=(note?'<p>'+esc(note)+'</p>':'')+(form?'<form class="panel" id="entry">'+form+'<button class="primary">'+t(submit)+'</button></form>':'')+(rows.length||!form?'<article>'+list(rows)+'</article>':'');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('#cmd').onsubmit=e=>{e.preventDefault();const p=e.target.querySelector('input').value.trim().toUpperCase();if(Object.hasOwn(names,p)){e.target.reset();go(p)}else $('#msg').textContent=t('Unbekannter Code|Unknown code|Código desconocido')};
+lang.onchange=()=>{localStorage.setItem('pizza.lang',lang.value);go(page)};
+document.addEventListener('submit',e=>{if(e.target.id!=='entry')return;e.preventDefault();const before=JSON.stringify(db),f=Object.fromEntries(new FormData(e.target));try{
+ if(localStorage.getItem(key)&&localStorage.getItem(key)!==before){db=JSON.parse(localStorage.getItem(key));render();throw Error(t('Daten geändert. Eingabe prüfen.|Data changed. Review entry.|Datos modificados. Revisa la entrada.'))}
+ for(const k of Object.keys(f)){f[k]=f[k].trim();if(!f[k])throw Error(t('Eingabe fehlt|Missing input|Falta un valor'))}
+ if(f.qty)f.qty=Number(f.qty);const duplicate=()=>{throw Error(t('Eintrag bereits vorhanden|Entry already exists|El registro ya existe'))};
+ switch(page){
+ case 'MM01':if(db.mat.some(m=>m.name.toLowerCase()===f.name.toLowerCase()))duplicate();db.mat.push({...f,id:'M'+String(db.mat.length+1).padStart(4,'0')});break;
+ case 'BP':if(db.bp.some(p=>p.name===f.name&&p.role===f.role))duplicate();db.bp.push({...f,id:'P'+(db.bp.length+1)});break;
+ case 'OX09':if(db.loc.includes(f.name)||db.loc.map(loc).includes(f.name))duplicate();db.loc.push(f.name);break;
+ case 'MIGO':db.stock.push(f);break;
+ case 'CS01':if(db.bom.some(b=>b.parent===f.parent&&b.child===f.child))duplicate();db.bom.push(f);plan();break;
+ case 'CA01':db.routes.push(f);break;
+ case 'VA01':db.orders.push(f);break;
+ case 'MD02':db.plan=plan();break
+ }
+ if(['CS01','MIGO','VA01'].includes(page))db.plan=null;
+ localStorage.setItem(key,JSON.stringify(db));render();$('#msg').textContent=t('Gespeichert|Saved|Guardado');
+ }catch(err){db=JSON.parse(localStorage.getItem(key)||before);$('#msg').textContent=err.message}});
+render();
+</script></html>
