@@ -1,4 +1,4 @@
-# Pizza-ERP · 0.2
+# Pizza-ERP · 0.3
 index.html in Chrome oder Firefox öffnen. Statische Lernanwendung für einen Haushalt. Alle Eingaben bleiben im lokalen Browserprofil. Für einen stabilen Speicherort denselben Browser und dieselbe Adresse verwenden. Die Daten werden beim Löschen der Browserdaten entfernt.
 
 ## Update von 0.1
@@ -22,3 +22,10 @@ Die Transaktionscodes sind Lernanalogien. Die App plant Mengen über alle Auftr�
 
 ## GitHub
 index.html kann im Stammverzeichnis eines GitHub-Pages-Repositories ausgeliefert werden. Kein Build und keine externen Pakete erforderlich.
+
+## Version 0.3
+MM03 und MM60 zeigen auch bisher unklassifizierte Materialien. MM02 dient zur Klassifikation, Deaktivierung und Reaktivierung. Historisch verwendete Materialien bleiben auffindbar. Eine Änderung zwischen Gewicht, Volumen und Stück ist nur bei unbenutztem Material möglich.
+CS02 bearbeitet Positionen (auch ergänzen/entfernen), CS03 zeigt sie an und CS12 löst die Struktur stufenweise für eine Basiseinheit auf. Ein Verlust von 15 % bei 70 g Nettobedarf ergibt 82,35 g Bruttobedarf. Bereits brutto gepflegte Mengen behalten 0 %. Quelle und Arbeitsschritt können dokumentiert werden.
+CA02/03 und VA02/03 ergänzen Änderung und Anzeige. Kundenauftragsnummern sind stabil und basieren auf der ursprünglichen Reihenfolge.
+MIGO unterstützt 561/562 und 311/312 mit Bestandsprüfung, Belegnummer und belegbezogenem Vollstorno. Werk 1000 ist vorbelegt. 301/302 folgen bei Einführung eines zweiten Werks. 101/102 und 261/262 folgen mit Bestell- und Fertigungsbelegen.
+Sicherungen aus Version 0.2 und 0.3 können importiert werden. Vor Veröffentlichung in Version 0.2 zuerst ein Backup herunterladen.
