@@ -1,768 +1,168 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="UTF-8">
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#FFCC00">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sortierhilfe">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Paket-Sortierhilfe Adam v67</title>
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pizza-ERP</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { overscroll-behavior-y: contain; background: #FFCC00 !important; font-size: 15px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-#app { padding: 0.75rem; background: #FFCC00; min-height: 100vh; }
-.header { margin-bottom: 0.75rem; }
-.header h2 { font-size: 15px; font-weight: 700; color: #222; display:flex; align-items:center; gap:6px; margin-bottom: 4px; }
-.header p { font-size: 12px; color: #444; margin-bottom: 6px; }
-.slot-row { display: flex; gap: 5px; flex-wrap: wrap; }
-.slot-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.slot-btn { padding: 5px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1.5px solid #cca800; background: #fff; color: #666; cursor: pointer; min-width: 40px; text-align: center; }
-.slot-btn.filled { background: #fff3b0; color: #222; border-color: #b38f00; }
-.slot-count { font-size: 10px; color: #888; }
-.slot-del { background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; opacity: 0.4; }
-.slot-del.has-data { opacity: 1; color: #D85A30; }
-.layout { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
-.col-left { flex: 0 0 auto; width: 210px; order: 2; }
-.col-right { flex: 1 1 auto; min-width: 0; order: 1; }
-.btn-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
-.mic-btn, .del-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1.5px solid #cca800; cursor: pointer; font-size: 13px; font-weight: 600; color: #222; width: 100%; }
-.mic-btn.listening { border-color: #D85A30; color: #D85A30; background: #fff3ef; animation: pulse 1.2s infinite; }
-.del-btn.listening { border-color: #185FA5; color: #185FA5; background: #eef4ff; animation: pulse 1.2s infinite; }
-@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
-.hint { font-size: 11px; color: #555; margin: 4px 0 8px; min-height: 16px; }
-.result-card { background: #fff; border: 1.5px solid #cca800; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; display: none; }
-.result-card.show { display: block; }
-.result-addr { font-size: 13px; font-weight: 600; color: #222; }
-.result-pos { font-size: 12px; color: #555; margin-top: 3px; }
-.result-between { font-size: 12px; color: #185FA5; margin-top: 4px; font-weight: 600; }
-.result-notfound { font-size: 12px; color: #D85A30; margin-top: 3px; }
-.result-deleted { font-size: 12px; color: #D85A30; margin-top: 3px; font-weight: 600; }
-.list-header { font-size: 12px; font-weight: 600; color: #333; margin-bottom: 6px; }
-.pkg-list { display: flex; flex-direction: column; gap: 4px; }
-.pkg-item { background: #fff; border: 1px solid #cca800; border-radius: 8px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; }
-.pkg-num { font-size: 11px; font-weight: 700; color: #666; min-width: 16px; flex-shrink: 0; }
-.pkg-addr { font-size: 12px; color: #222; flex: 1; display:flex; align-items:center; gap:4px; overflow:hidden; }
-.action-btns { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.clear-btn, .save-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1.5px solid #cca800; cursor: pointer; font-size: 12px; font-weight: 600; }
-.clear-btn { color: #D85A30; }
-.save-btn { color: #185FA5; }
-.picker { display: none; margin-top: 6px; background: #fff; border: 1.5px solid #185FA5; border-radius: 10px; padding: 10px 12px; }
-.picker.show { display: block; }
-.picker-title { font-size: 12px; font-weight: 600; color: #333; margin-bottom: 8px; }
-.picker-slots { display: flex; gap: 5px; flex-wrap: wrap; }
-.picker-slot { padding: 7px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1.5px solid #cca800; background: #fff; color: #333; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; }
-.picker-slot.filled { background: #fff3b0; border-color: #b38f00; }
-.picker-slot .ps-count { font-size: 10px; color: #888; font-weight: 400; }
-.picker-cancel { margin-top: 8px; font-size: 12px; color: #999; cursor: pointer; text-decoration: underline; }
-.slot-confirm { display: none; margin-top: 6px; background: #fff; border: 1.5px solid #D85A30; border-radius: 10px; padding: 10px 12px; }
-.slot-confirm.show { display: block; }
-.slot-confirm-text { font-size: 13px; color: #222; margin-bottom: 8px; }
-.slot-confirm-btns { display: flex; gap: 6px; }
-.confirm-box { display: none; margin-top: 6px; background: #fff; border: 1.5px solid #D85A30; border-radius: 10px; padding: 10px 12px; }
-.confirm-box.show { display: block; }
-.confirm-text { font-size: 13px; color: #222; margin-bottom: 8px; }
-.confirm-btns { display: flex; gap: 6px; }
-.confirm-yes { padding: 7px 14px; border-radius: 7px; background: #D85A30; border: none; color: white; font-size: 13px; font-weight: 600; cursor: pointer; }
-.confirm-no { padding: 7px 14px; border-radius: 7px; background: #f0f0f0; border: 1px solid #ccc; color: #222; font-size: 13px; cursor: pointer; }
-.gang-selector { margin-bottom: 6px; }
-.gang-selector-label { font-size: 11px; color: #555; margin-bottom: 4px; }
-.gang-selector-btns { display: flex; gap: 5px; flex-wrap: wrap; }
-.gang-sel-btn { padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1.5px solid #cca800; background: #fff8cc; color: #555; cursor: pointer; }
-.gang-sel-btn.active { background: #D85A30; border-color: #b34000; color: #fff; }
-.gang-header { font-size: 12px; font-weight: 700; color: #333; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1.5px solid #cca800; }
-.gang-list { display: flex; flex-direction: column; gap: 3px; }
-.gang-item { border-radius: 6px; padding: 4px 8px; font-size: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; background: #fff8cc; border: 1px solid #e6c200; color: #333; transition: background 0.15s, border-color 0.15s, opacity 0.15s; }
-.gang-item.highlight { background: #D85A30; border-color: #b34000; color: #fff; font-weight: 700; }
-.gang-item.done-normal { background: #fffae8; border-color: #e6c200; color: #bba800; opacity: 0.7; text-decoration: line-through; }
-.gang-item.highlight.done-highlight { background: #f5b8a0; border-color: #e89070; color: #a03010; font-weight: 400; text-decoration: line-through; }
-.gang-num { font-size: 10px; color: #999; min-width: 18px; flex-shrink: 0; }
-.gang-item.highlight .gang-num { color: #ffd0b0; }
-.gang-item.done-normal .gang-num { color: #ccc; }
-.gang-item.highlight.done-highlight .gang-num { color: #e0b0a0; }
-.gang-pkg-badge { display: none; flex-shrink: 0; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; }
-.gang-item.highlight .gang-pkg-badge { display: inline-flex; }
-.gang-pkg-count { font-size: 10px; }
-.no-support { color: #D85A30; font-size: 13px; padding: 0.5rem 0; }
-/* R/B Bestätigung */
-/* Manuelle Eingabe Buttons */
-.manual-action-btns { display: flex; gap: 6px; margin-top: 6px; }
-.manual-action-btn { flex: 1; padding: 9px 4px; border-radius: 8px; border: 1.5px solid #cca800; font-size: 12px; font-weight: 700; cursor: pointer; }
-.manual-btn-pkg { background: #D85A30; color: #fff; border-color: #b34000; }
-.manual-btn-r   { background: #fff; color: #185FA5; border-color: #185FA5; }
-.manual-btn-b   { background: #fff; color: #E07800; border-color: #E07800; }
-.manual-btn-del-pkg { background: #fff; color: #D85A30; border-color: #D85A30; }
-.manual-btn-del-r   { background: #eef4ff; color: #185FA5; border-color: #185FA5; }
-.manual-btn-del-b   { background: #fff8ee; color: #E07800; border-color: #E07800; }
-.manual-action-btns { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
-/* Einschreiben / Behoerdlich Badges */
-.badge-r { display:none; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; background:#e8f0ff; color:#185FA5; border:1px solid #185FA5; align-items:center; cursor:pointer; }
-.badge-b { display:none; font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; background:#fff8ee; color:#E07800; border:1px solid #E07800; align-items:center; cursor:pointer; }
-/* Einschreiben/Behoerdlich Mikrofon-Buttons */
-.rec-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1.5px solid #cca800; cursor: pointer; font-size: 13px; font-weight: 600; color: #222; width: 100%; }
-.rec-btn.listening-r { border-color: #185FA5; color: #185FA5; background: #eef4ff; animation: pulse 1.2s infinite; }
-.rec-btn.listening-b { border-color: #E07800; color: #E07800; background: #fff8ee; animation: pulse 1.2s infinite; }
-/* Manuelle Eingabe */
-.manual-panel { margin-top: 8px; }
-.manual-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1.5px solid #cca800; cursor: pointer; font-size: 12px; font-weight: 600; color: #555; width: 100%; margin-bottom: 0; }
-.manual-toggle.open { border-color: #185FA5; color: #185FA5; }
-.manual-selects { display: none; margin-top: 6px; background: #fff; border: 1.5px solid #cca800; border-radius: 10px; padding: 10px 12px; }
-.manual-selects.show { display: block; }
-.manual-label { font-size: 11px; color: #555; margin-bottom: 4px; font-weight: 600; }
-.manual-select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1.5px solid #cca800; background: #fff8cc; font-size: 13px; color: #222; margin-bottom: 8px; appearance: none; -webkit-appearance: none; cursor: pointer; }
-.manual-select:focus { outline: none; border-color: #185FA5; }
-.manual-btn { width: 100%; padding: 10px; border-radius: 8px; background: #D85A30; border: none; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
-.manual-btn:disabled { background: #ccc; cursor: default; }
-svg { flex-shrink: 0; }
-</style>
-</head>
-<body>
-<svg style="display:none">
-  <symbol id="ico-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5v9L12 21l-9-4.5v-9L12 3z"/><path d="M12 12l9-4.5"/><path d="M12 12v9"/><path d="M12 12L3 7.5"/><path d="M8.5 4.5l7 3.5"/></symbol>
-  <symbol id="ico-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0014 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></symbol>
-  <symbol id="ico-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7 7 0 0019 10"/><path d="M5 10a7 7 0 0012 5"/><path d="M15 9.34V5a3 3 0 00-5.68-1.33"/><path d="M9 9v3a3 3 0 005.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="9" y1="22" x2="15" y2="22"/></symbol>
-  <symbol id="ico-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></symbol>
-  <symbol id="ico-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></symbol>
-</svg>
-
-<div id="app">
-  <div class="header">
-    <h2><svg width="16" height="16"><use href="#ico-package"/></svg> Paket-Sortierhilfe Adam <span style="font-weight:400;color:#666;font-size:12px;">v67</span></h2>
-    <p>Sprich eine Adresse oder Packstation ein. <span onclick="if(confirm('App-Cache leeren und neu laden?')){caches.keys().then(k=>Promise.all(k.map(c=>caches.delete(c)))).then(()=>location.reload());}" style="color:#bbb;font-size:10px;cursor:pointer;" title="Cache leeren">↺</span></p>
-    <div class="slot-row" id="slotRow"></div>
-  </div>
-  <div class="slot-confirm" id="slotConfirm">
-    <div class="slot-confirm-text" id="slotConfirmText"></div>
-    <div class="slot-confirm-btns">
-      <button class="confirm-yes" id="slotConfirmYes">Ja, leeren</button>
-      <button class="confirm-no" onclick="hideSlotConfirm()">Abbrechen</button>
-    </div>
-  </div>
-  <div id="no-support" class="no-support" style="display:none">Spracherkennung nicht unterstuetzt. Chrome verwenden.</div>
-  <div class="layout">
-    <div class="col-left">
-      <div class="btn-row">
-        <button class="mic-btn" id="micBtn" onclick="toggleListen('add')">
-          <svg width="18" height="18"><use id="micIcon" href="#ico-mic-off"/></svg>
-          <span id="micLabel">Adresse sprechen</span>
-        </button>
-        <button class="del-btn" id="delBtn" onclick="toggleListen('del')" style="color:#D85A30;">
-          <svg width="15" height="15"><use id="delIcon" href="#ico-mic-off"/></svg>
-          <span id="delLabel">Position loeschen</span>
-        </button>
-        <button class="rec-btn" id="recRBtn" onclick="toggleListen('r')" style="color:#222;">
-          <svg width="15" height="15"><use href="#ico-mic-off" id="recRIcon"/></svg>
-          <span id="recRLabel">Einschreiben (R)</span>
-        </button>
-        <button class="del-btn" id="delRBtn" onclick="toggleListen('delR')" style="color:#D85A30;">
-          <svg width="15" height="15"><use id="delRIcon" href="#ico-mic-off"/></svg>
-          <span id="delRLabel">Einschreiben loeschen (R)</span>
-        </button>
-        <button class="rec-btn" id="recBBtn" onclick="toggleListen('b')" style="color:#222;">
-          <svg width="15" height="15"><use href="#ico-mic-off" id="recBIcon"/></svg>
-          <span id="recBLabel">ZA (hinzufügen)</span>
-        </button>
-        <button class="del-btn" id="delBBtn" onclick="toggleListen('delB')" style="color:#D85A30;">
-          <svg width="15" height="15"><use id="delBIcon" href="#ico-mic-off"/></svg>
-          <span id="delBLabel">ZA (löschen)</span>
-        </button>
-      </div>
-      <!-- Manuelle Eingabe -->
-      <div class="manual-panel">
-        <button class="manual-toggle" id="manualToggle" onclick="toggleManual()">
-          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          Manuell eingeben
-        </button>
-        <div class="manual-selects" id="manualSelects">
-          <div class="manual-label">1. Straße wählen:</div>
-          <select class="manual-select" id="streetSelect" onchange="onStreetChange()">
-            <option value="">-- Straße --</option>
-          </select>
-          <div class="manual-label">2. Hausnummer wählen:</div>
-          <select class="manual-select" id="numSelect" disabled>
-            <option value="">-- zuerst Straße wählen --</option>
-          </select>
-          <div class="manual-action-btns">
-            <button class="manual-action-btn manual-btn-pkg" id="manualAddBtn" onclick="manualAdd('pkg')" disabled style="color:#222;">📦 Paket</button>
-            <button class="manual-action-btn manual-btn-r"   id="manualAddBtnR" onclick="manualAdd('r')" disabled style="color:#222;">R +</button>
-            <button class="manual-action-btn manual-btn-b"   id="manualAddBtnB" onclick="manualAdd('b')" disabled style="color:#222;">ZA +</button>
-          </div>
-          <div class="manual-action-btns" style="margin-top:4px;">
-            <button class="manual-action-btn manual-btn-del-pkg" id="manualDelBtn" onclick="manualAdd('del')" disabled style="color:#D85A30;">📦 löschen</button>
-            <button class="manual-action-btn manual-btn-del-r"   id="manualDelBtnR" onclick="manualAdd('delR')" disabled style="color:#D85A30;">R löschen</button>
-            <button class="manual-action-btn manual-btn-del-b"   id="manualDelBtnB" onclick="manualAdd('delB')" disabled style="color:#D85A30;">ZA löschen</button>
-          </div>
-        </div>
-      </div>
-      <div class="hint" id="hint">Taste druecken, dann sprechen</div>
-      <div class="result-card" id="resultCard">
-        <div class="result-addr" id="resultAddr"></div>
-        <div class="result-pos" id="resultPos"></div>
-        <div class="result-between" id="resultBetween"></div>
-        <div class="result-notfound" id="resultNotFound"></div>
-        <div class="result-deleted" id="resultDeleted"></div>
-      </div>
-      <div id="listSection" style="display:none">
-        <div class="list-header">Sortierliste (<span id="listCount">0</span>)</div>
-        <div class="pkg-list" id="pkgList"></div>
-        <div class="action-btns">
-          <button class="clear-btn" onclick="askClear()"><svg width="13" height="13"><use href="#ico-trash"/></svg> Liste leeren</button>
-          <button class="save-btn" onclick="showSavePicker()"><svg width="13" height="13"><use href="#ico-save"/></svg> Liste speichern</button>
-        </div>
-        <div class="picker" id="picker">
-          <div class="picker-title">Unter welchem Tag speichern?</div>
-          <div class="picker-slots" id="pickerSlots"></div>
-          <div class="picker-cancel" onclick="hidePicker()">Abbrechen</div>
-        </div>
-        <div class="confirm-box" id="confirmBox">
-          <div class="confirm-text">Wirklich alles loeschen?</div>
-          <div class="confirm-btns">
-            <button class="confirm-yes" onclick="clearAll()">Ja</button>
-            <button class="confirm-no" onclick="cancelClear()">Nein</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-right">
-      <div class="gang-selector">
-        <div class="gang-selector-label">Gangfolge:</div>
-        <div class="gang-selector-btns" id="gangSelectorBtns"></div>
-      </div>
-      <div class="gang-header">Gangfolge <span id="gangfolgeLabel">Standard</span> – antippen = erledigt</div>
-      <div class="gang-list" id="gangList"></div>
-    </div>
-  </div>
-  </div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#203a32;font:16px/1.5 "DM Sans",system-ui,sans-serif}header{background:#193e35;color:white;padding:16px max(5vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}header strong{font: bold 24px Georgia;margin-right:auto}button,input,select{font:inherit;border:1px solid #aeb9ad;border-radius:7px;padding:8px 12px;background:white;color:#243f36}button{cursor:pointer}button:hover,button:focus-visible{background:#e8efd9}header input{width:125px}main{max-width:980px;margin:36px auto;padding:0 20px}h1{font:38px Georgia;margin:.4em 0}h2{font:24px Georgia}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.tile{text-align:left;padding:15px;display:grid;gap:4px}.tile b{color:#8e4226;font:600 14px monospace}label{display:grid;gap:4px}form.panel,article{background:white;border:1px solid #d5d9cd;border-radius:12px;padding:20px;margin-top:16px}form.panel{display:grid;gap:14px;max-width:650px}.primary{background:#225645;color:white}.primary:hover{color:#193e35}nav{display:flex;gap:8px;margin-bottom:16px}#msg{color:#90351b;font-weight:600}li{margin:5px 0}small{color:#627569}header form{display:flex;gap:4px}.tools{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.tools label{min-width:200px}
+</style><header><strong>Pizza-ERP <img alt="" width="54" height="36" style="vertical-align:middle;object-fit:contain" src="data:image/webp;base64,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"></strong><form id="cmd"><input aria-label="Transaktion / Transaction" placeholder="MMBE" list="codes" required><datalist id="codes"></datalist><button aria-label="Go">↵</button></form><select id="lang" aria-label="Sprache / Language"><option>DE</option><option>EN</option><option>ES</option></select></header><main><nav></nav><div id="msg" role="status"></div><section id="screen"></section></main>
 <script>
-// Registry muss VOR den Gangfolge-Dateien definiert sein
-const GANGFOLGEN = [];
-let ALIASES = {};
-function registerGangfolge(g){ GANGFOLGEN.push(g); }
-</script>
-<script src="gangfolge-17.js"></script>
-<script src="gangfolge-05.js"></script>
-<script src="gangfolge-11.js"></script>
-<script>
-const LS_KEY='psh_adam_v1';
-const DAYS=['Mo','Di','Mi','Do','Fr','Sa'];
-// Gangfolgen-Registry oben definiert
-let activeRouteIdx=0;
-let ROUTE=GANGFOLGEN[0].route;
-// Aliases werden aus gangfolge-XX.js geladen
-const ZAHLEN={"null":0,"eins":1,"ein":1,"eine":1,"zwei":2,"drei":3,"vier":4,"fuenf":5,"fünf":5,"sechs":6,"sieben":7,"acht":8,"neun":9,"zehn":10,"elf":11,"zwoelf":12,"zwölf":12,"dreizehn":13,"vierzehn":14,"fuenfzehn":15,"sechzehn":16,"siebzehn":17,"achtzehn":18,"neunzehn":19,"zwanzig":20,"einundzwanzig":21,"zweiundzwanzig":22,"dreiundzwanzig":23,"vierundzwanzig":24,"fuenfundzwanzig":25,"sechsundzwanzig":26,"siebenundzwanzig":27,"achtundzwanzig":28,"neunundzwanzig":29,"dreissig":30,"dreißig":30,"einunddreissig":31,"zweiunddreissig":32,"dreiunddreissig":33,"vierunddreissig":34,"fuenfunddreissig":35,"sechsunddreissig":36,"siebenunddreissig":37,"achtunddreissig":38,"neununddreissig":39,"vierzig":40,"einundvierzig":41,"zweiundvierzig":42,"dreiundvierzig":43,"vierundvierzig":44,"fuenfundvierzig":45,"sechsundvierzig":46,"siebenundvierzig":47,"achtundvierzig":48,"neunundvierzig":49,"fuenfzig":50};
-let packages=[],savedSlots=Array(6).fill(null);
-let rSet=new Set(),bSet=new Set(); // Einschreiben / Behoerdlich
-let recAdd=null,recDel=null,recR=null,recB=null;
-let lisAdd=false,lisDel=false,lisR=false,lisB=false;
-let pendingDeleteSlot=-1,doneSet=new Set();
-
-function lsSave(){try{localStorage.setItem(LS_KEY,JSON.stringify({savedSlots,activeRouteIdx}));}catch(e){}}
-function lsLoad(){try{const raw=localStorage.getItem(LS_KEY);if(!raw)return;const d=JSON.parse(raw);if(d.savedSlots&&Array.isArray(d.savedSlots))savedSlots=d.savedSlots;if(typeof d.activeRouteIdx==='number')activeRouteIdx=d.activeRouteIdx;}catch(e){}}
-
-function buildGangSelectorBtns(){
-  const c=document.getElementById('gangSelectorBtns');c.innerHTML='';
-  GANGFOLGEN.forEach((g,i)=>{const btn=document.createElement('button');btn.className='gang-sel-btn'+(i===activeRouteIdx?' active':'');btn.textContent=g.name;btn.onclick=()=>switchRoute(i);c.appendChild(btn);});
+'use strict';
+const $=s=>document.querySelector(s), key='pizza.erp.v1';
+let db, page='home';
+try{db=JSON.parse(localStorage.getItem(key))||{mat:[],loc:['0001'],stock:[],bp:[],bom:[],routes:[],orders:[],plan:null}}catch{document.body.textContent='Speicher nicht verfügbar / Storage unavailable / Almacenamiento no disponible';throw Error('Storage unavailable')}
+const lang=$('#lang');lang.value=localStorage.getItem('pizza.lang')||'DE';
+const t=s=>s.split('|')[['DE','EN','ES'].indexOf(lang.value)]||s.split('|')[0];
+const names={MM02:'Material ändern|Edit material|Modificar material',BACKUP:'Datensicherung|Backup|Copia de seguridad',MM01:'Material anlegen|Create material|Crear material',BP:'Geschäftspartner|Business partners|Interlocutores comerciales',OX09:'Lagerorte|Storage locations|Almacenes',CS01:'Stückliste|Bill of materials|Lista de materiales',CA01:'Arbeitsplan|Routing|Hoja de ruta',MIGO:'Anfangsbestand buchen|Post opening stock|Registrar existencias iniciales',MMBE:'Bestandsübersicht|Stock overview|Resumen de existencias',VA01:'Kundenauftrag anlegen|Create sales order|Crear pedido de cliente',MD02:'Materialbedarf planen|Plan material requirements|Planificar necesidades',MD04:'Bedarf und Bestand|Requirements and stock|Necesidades y existencias',ME53N:'Bestellanforderungen|Purchase requisitions|Solicitudes de pedido'};
+const groups=[['Stammdaten|Master data|Datos maestros',['MM01','MM02','BP','CS01','CA01']],['Bestand und Einrichtung|Inventory and setup|Existencias y configuración',['MIGO','MMBE','OX09','BACKUP']],['Auftrag und Planung|Order and planning|Pedido y planificación',['VA01','MD02','MD04','ME53N']]];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mat=id=>db.mat.find(m=>m.id===id), loc=id=>id==='0001'?t('Vorrat|Pantry|Despensa'):id;
+const opt=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
+let matSort=localStorage.getItem('pizza.matsort')==='name'?'name':'id',matFind='';
+const sorted=list=>[...list].sort(matSort==='name'?(a,b)=>a.name.localeCompare(b.name,lang.value.toLowerCase(),{sensitivity:'base'})||a.id.localeCompare(b.id):(a,b)=>a.id.localeCompare(b.id));
+const materialOptions=list=>sorted(list).map(m=>opt(m.id,m.name+' · '+m.unit)).join('');
+const field=(s,h)=>'<label>'+t(s)+h+'</label>';
+const inp=(n,extra='')=>'<input required name="'+n+'" '+extra+'>';
+const select=(n,o)=>'<select required name="'+n+'">'+o+'</select>';
+const units=['kg','g','L','ml','ST'];
+const families=[['kg','g'],['L','ml'],['ST']];
+function factor(from,to){
+ const family=families.find(pair=>pair.includes(from)&&pair.includes(to));
+ if(!family)throw Error(t('Einheiten nicht kompatibel|Incompatible units|Unidades incompatibles'));
+ return 1000**(family.indexOf(to)-family.indexOf(from));
 }
-function switchRoute(i){
-  activeRouteIdx=i;
-  ROUTE=GANGFOLGEN[i].route;
-  ALIASES=GANGFOLGEN[i].aliases||{};
-  doneSet=new Set();packages=[];rSet=new Set();bSet=new Set();
-  document.getElementById('gangfolgeLabel').textContent=GANGFOLGEN[i].name;
-  buildGangSelectorBtns();buildGangList();renderList();updateHighlights();applyRBClasses();
-  document.getElementById('hint').textContent='Gangfolge '+GANGFOLGEN[i].name+' aktiviert';
-  document.getElementById('resultCard').className='result-card';
-  ['resultAddr','resultPos','resultBetween','resultNotFound','resultDeleted'].forEach(id=>document.getElementById(id).textContent='');
-  hidePicker();hideSlotConfirm();lsSave();
+const quantity=()=>field('Menge|Quantity|Cantidad',inp('qty','type="number" step="0.001" min="0.001" max="9999999"'));
+const list=rows=>rows.length?'<ul>'+rows.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'<p>'+t('Keine Einträge.|No entries.|Sin registros.')+'</p>';
+const sum=(id,place)=>db.stock.filter(x=>x.m===id&&(!place||place===x.loc)).reduce((a,x)=>a+x.qty,0);
+const num=v=>v.toLocaleString(lang.value.toLowerCase(),{maximumFractionDigits:6});
+function plan(){
+ const need={},result=[],children=id=>db.bom.filter(b=>b.parent===id);
+ for(const o of db.orders)need[o.m]=(need[o.m]||0)+o.qty;
+ const visited=new Set(),active=new Set(),order=[];
+ function visit(id){if(active.has(id))throw Error(t('Zyklus in Stückliste|Cyclic BOM|Lista circular'));if(visited.has(id))return;active.add(id);children(id).forEach(b=>visit(b.child));active.delete(id);visited.add(id);order.push(id)}
+ db.mat.forEach(m=>visit(m.id));
+ for(const id of order.reverse()){const gross=need[id]||0;if(!gross)continue;const net=Math.max(0,Math.round((gross-sum(id))*1e6)/1e6);const m=mat(id);
+ const proposal=net===0||m.skip?0:Math.max(net,m.minimum||0);
+ result.push({id,gross,net:proposal});
+ for(const b of children(id))need[b.child]=(need[b.child]||0)+proposal*b.qty}
+ return result
 }
-function buildGangList(){
-  const gl=document.getElementById('gangList');gl.innerHTML='';
-  ROUTE.forEach(([s,h],i)=>{
-    const el=document.createElement('div');el.className='gang-item';el.id='gang-'+i;
-    el.innerHTML='<span class="gang-num">'+(i+1)+'</span><span class="gang-pkg-badge" id="badge-'+i+'"><svg width="11" height="11" style="stroke:#fff"><use href="#ico-package"/></svg><span class="gang-pkg-count" id="badge-count-'+i+'"></span></span><span class="badge-r" id="badge-r-'+i+'">R</span><span class="badge-b" id="badge-b-'+i+'">B</span>'+s+' '+h;
-    el.addEventListener('click',()=>toggleDone(i));
-    // Langes Drücken = Google Maps öffnen
-    let pressTimer=null;
-        el.addEventListener('touchstart',(e)=>{
-      pressTimer=setTimeout(()=>{
-        const addr=encodeURIComponent(s+' '+h+', Frankfurt');
-        window.open('https://maps.google.com/?q='+addr,'_blank');
-      },2000);
-    },{passive:true});
-    el.addEventListener('touchend',()=>{ if(pressTimer){clearTimeout(pressTimer);pressTimer=null;} },{passive:true});
-    el.addEventListener('touchmove',()=>{ if(pressTimer){clearTimeout(pressTimer);pressTimer=null;} },{passive:true});
-    gl.appendChild(el);
-  });
+function go(p){page=p;$('#msg').textContent='';render()}
+function render(){
+ document.documentElement.lang=lang.value.toLowerCase();$('nav').innerHTML='<button data-go="home">'+t('Kacheln|Tiles|Mosaicos')+'</button><button data-go="command">'+t('Transaktionseingabe|Command entry|Introducir transacción')+'</button>';
+ $('#codes').innerHTML=Object.entries(names).map(([k,v])=>opt(k,t(v))).join('');
+ const screen=$('#screen');screen.innerHTML='<small>v0.2 · '+t('Werk 1000 · Privatküche|Plant 1000 · Home kitchen|Centro 1000 · Cocina de casa')+'</small><h1>'+t(names[page]|| (page==='home'?'Arbeitsbereich|Workspace|Área de trabajo':'Transaktionseingabe|Command entry|Introducir transacción'))+'</h1>';
+ if(page==='home'){for(const [g,codes] of groups)screen.innerHTML+='<h2>'+t(g)+'</h2><div class="grid">'+codes.map(k=>'<button class="tile" data-go="'+k+'"><b>'+k+'</b>'+t(names[k])+'</button>').join('')+'</div>';return}
+ if(page==='command'){$('#cmd input').focus();screen.innerHTML+='<p>'+t('Code oben eingeben und Enter drücken.|Enter a code above and press Enter.|Introduce el código arriba y pulsa Intro.')+'</p>';return}
+ const materials=materialOptions(db.mat),make=materialOptions(db.mat.filter(m=>m.kind==='E'));
+ let form='',rows=[],submit='Speichern|Save|Guardar',note='';
+ switch(page){
+ case 'BACKUP':
+ screen.innerHTML+='<article><button id="backupExport">'+t('Sicherung herunterladen|Download backup|Descargar copia')+'</button><hr>'+field('Sicherung wiederherstellen (ersetzt den aktuellen Stand)|Restore backup (replaces current data)|Restaurar copia (reemplaza los datos actuales)', '<input id="backupImport" type="file" accept=".json,application/json">')+'</article>';
+ $('#backupExport').onclick=exportBackup;
+ $('#backupImport').onchange=restoreBackup;
+ return;
+ case 'MM02':
+ form=field('Material',select('m',materials))+'<div id="editFields"></div>';break;
+ case 'MM01':form=field('Materialbezeichnung|Material name|Nombre del material',inp('name','maxlength="80"'))+field('Basismengeneinheit|Base unit|Unidad base',select('unit',units.map(u=>opt(u,u)).join('')))+field('Beschaffungsart|Procurement|Aprovisionamiento',select('kind',opt('F',t('F · Fremdbeschaffung|F · Purchase|F · Compra'))+opt('E',t('E · Eigenfertigung|E · Manufacture|E · Fabricación'))));rows=sorted(db.mat).map(m=>m.id+' · '+m.name+' · '+m.unit);break;
+ case 'BP':form=field('Name|Name|Nombre',inp('name','maxlength="80"'))+field('Rolle|Role|Función',select('role',opt('C',t('Kunde|Customer|Cliente'))+opt('S',t('Lieferant|Supplier|Proveedor'))));rows=db.bp.map(p=>p.name+' · '+t(p.role==='C'?'Kunde|Customer|Cliente':'Lieferant|Supplier|Proveedor'));break;
+ case 'OX09':form=field('Lagerortname|Location name|Nombre del almacén',inp('name','maxlength="40"'));rows=db.loc.map(loc);break;
+ case 'MIGO':form=field('Material',select('m',materials))+field('Lagerort|Location|Almacén',select('loc',db.loc.map(l=>opt(l,loc(l))).join('')))+quantity();note=t('561 · Menge in der Basismengeneinheit des Materials.|561 · Enter quantity in the base unit.|561 · Cantidad en la unidad base.');break;
+ case 'MMBE':rows=sorted(db.mat).flatMap(m=>db.loc.map(l=>m.name+' · '+loc(l)+' · '+num(sum(m.id,l))+' '+m.unit));break;
+ case 'CS01':form=field('Erzeugnis|Product|Producto',select('parent',make))+field('Komponente|Component|Componente',select('child',materials))+quantity()+field('Für wie viele Basiseinheiten des Erzeugnisses?|For how many base units of product?|¿Para cuántas unidades base de producto?',inp('base','type="number" step="any" min="0.000001" value="1"'));note=t('Rezeptmenge eingeben, z. B. 300 g Mehl für 2 Teiglinge. Liste unten je 1 Basiseinheit.|Enter recipe quantities, e.g. 300 g flour for 2 dough balls. List below per base unit.|Introduce cantidades de receta, p. ej. 300 g de harina para 2 bolas. Lista por unidad base.');rows=db.bom.map(b=>mat(b.parent).name+' → '+mat(b.child).name+' · '+num(b.qty)+' '+mat(b.child).unit);break;
+ case 'CA01':form=field('Erzeugnis|Product|Producto',select('m',make))+field('Vorgang|Operation|Operación',inp('name'))+field('Arbeitsplatz|Work center|Puesto de trabajo',inp('work'))+field('Dauer (min)|Duration (min)|Duración (min)',inp('min','type="number" min="1"'));rows=db.routes.map(r=>mat(r.m).name+' · '+r.name+' · '+r.work+' · '+r.min+' min');break;
+ case 'VA01':form=field('Auftraggeber|Customer|Cliente',select('bp',db.bp.filter(p=>p.role==='C').map(p=>opt(p.id,p.name)).join('')))+field('Material',select('m',materials))+quantity()+field('Wunschtermin|Requested date|Fecha solicitada',inp('date','type="date"'));rows=db.orders.map(o=>o.date+' · '+mat(o.m).name+' · '+num(o.qty)+' '+mat(o.m).unit);break;
+ case 'MD02':note=t('Vereinfachter Lauf über alle Aufträge. Mengenplanung ohne Terminierung.|Simplified run across all orders. Quantity planning only.|Cálculo simplificado para todos los pedidos, sin programación de fechas.');submit='Planung starten|Run planning|Ejecutar planificación';form=' ';break;
+ case 'MD04':case 'ME53N':if(!db.plan)note=t('Bitte MD02 ausführen.|Run MD02 first.|Ejecuta MD02 primero.');else rows=db.plan.filter(r=>page==='MD04'||(r.net>0&&mat(r.id).kind==='F')).map(r=>{const m=mat(r.id);return m.name+' · '+(page==='MD04'?t('Bedarf|Demand|Necesidad')+' '+num(r.gross)+' · '+t('Bestand|Stock|Existencias')+' '+num(sum(m.id))+' · ':'')+t(m.kind==='F'?'BANF|Requisition|Solicitud':'Planauftrag|Planned order|Orden previsional')+' '+num(r.net)+' '+m.unit});break
+ }
+ if(form.includes('required name=')&&form.includes('></select>'))note+=' '+t('Zuerst die benötigten Stammdaten anlegen.|Create the required master data first.|Crea primero los datos maestros necesarios.');
+ screen.innerHTML+=(note?'<p>'+esc(note)+'</p>':'')+(form?'<form class="panel" id="entry">'+form+'<button class="primary">'+t(submit)+'</button></form>':'')+(rows.length||!form?'<article>'+list(rows)+'</article>':'');
+ if((page==='MM01'||page==='MMBE')&&db.mat.length){
+  const box=$('#screen article');
+  box.insertAdjacentHTML('beforebegin','<div class="tools">'+field('Sortierung|Sort by|Ordenar por','<select id="matSort">'+opt('id',t('Nummer|Number|Número'))+opt('name',t('Bezeichnung A–Z|Name A–Z|Nombre A–Z'))+'</select>')+field('Suche|Search|Buscar','<input id="matFind" type="search" maxlength="80">')+'</div>');
+  $('#matSort').value=matSort;$('#matFind').value=matFind;
+  const apply=()=>{const q=matFind.trim().toLowerCase();box.querySelectorAll('li').forEach(li=>li.hidden=!!q&&!li.textContent.toLowerCase().includes(q))};
+  $('#matSort').onchange=e=>{matSort=e.target.value;try{localStorage.setItem('pizza.matsort',matSort)}catch{}render()};
+  $('#matFind').oninput=e=>{matFind=e.target.value;apply()};apply();
+ }
+ if(page==='MM02'&&db.mat.length){
+  const picker=$('#entry select[name=m]');
+  const fields=()=>{
+   const m=mat(picker.value),allowed=families.find(pair=>pair.includes(m.unit));
+   $('#editFields').innerHTML=field('Bezeichnung|Name|Nombre',inp('name','maxlength="80" value="'+esc(m.name)+'"'))+
+    field('Basiseinheit (Mengen werden umgerechnet)|Base unit (quantities are converted)|Unidad base (se convierten las cantidades)',select('unit',allowed.map(u=>opt(u,u)).join('')))+
+    (m.kind==='E'?field('Mindestlosgröße in bisheriger Einheit|Minimum lot in original unit|Lote mínimo en la unidad anterior',inp('minimum','type="number" min="0" step="any" value="'+esc(m.minimum||0)+'"')):
+    field('Beschaffungsvorschlag erzeugen|Generate requisition|Generar solicitud',select('propose',opt('yes',t('Ja|Yes|Sí'))+opt('no',t('Nein|No|No')))));
+   $('#editFields [name=unit]').value=m.unit;
+   if(m.kind==='F')$('#editFields [name=propose]').value=m.skip?'no':'yes';
+  };picker.onchange=fields;fields();
+ }
 }
-function toggleDone(i){if(doneSet.has(i))doneSet.delete(i);else doneSet.add(i);applyGangClasses();}
-function applyGangClasses(){
-  ROUTE.forEach((_,i)=>{const el=document.getElementById('gang-'+i);if(!el)return;const isH=el.classList.contains('highlight'),isDone=doneSet.has(i);el.classList.remove('done-normal','done-highlight');if(isDone){if(isH)el.classList.add('done-highlight');else el.classList.add('done-normal');}});
+function editMaterial(f){
+ const m=mat(f.m),ratio=factor(m.unit,f.unit);
+ if(db.mat.some(x=>x!==m&&x.name.toLowerCase()===f.name.toLowerCase()))throw Error(t('Name bereits vergeben|Name already used|Nombre en uso'));
+ for(const row of [...db.stock,...db.orders])if(row.m===m.id)row.qty*=ratio;
+ for(const row of db.bom){
+  if(row.child===m.id)row.qty*=ratio;
+  if(row.parent===m.id)row.qty/=ratio;
+ }
+ m.unit=f.unit;m.name=f.name;
+ if(m.kind==='E')m.minimum=Number(f.minimum)*ratio;
+ else m.skip=f.propose==='no';
 }
-function applyRBClasses(){
-  ROUTE.forEach((_,i)=>{
-    const el=document.getElementById('gang-'+i); if(!el) return;
-    const br=document.getElementById('badge-r-'+i);
-    const bb=document.getElementById('badge-b-'+i);
-    if(br) br.style.display=rSet.has(i)?'inline-flex':'none';
-    if(bb) bb.style.display=bSet.has(i)?'inline-flex':'none';
-  });
+function exportBackup(){
+ const data=JSON.parse(localStorage.getItem(key)||JSON.stringify(db));
+ const blob=new Blob([JSON.stringify({format:'pizza-erp',version:2,data},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Pizza-ERP-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
 }
-
-function buildSlotRow(){
-  const row=document.getElementById('slotRow');row.innerHTML='';
-  DAYS.forEach((d,i)=>{
-    const wrap=document.createElement('div');wrap.className='slot-wrap';
-    const btn=document.createElement('button');btn.id='slot-btn-'+i;btn.className='slot-btn';btn.onclick=()=>loadSlot(i);
-    const count=document.createElement('div');count.id='slot-count-'+i;count.className='slot-count';
-    const delBtn=document.createElement('button');delBtn.id='slot-del-'+i;delBtn.className='slot-del';
-    delBtn.innerHTML='<svg width="12" height="12"><use href="#ico-trash"/></svg>';
-    delBtn.onclick=(e)=>{e.stopPropagation();askDeleteSlot(i);};
-    wrap.appendChild(btn);wrap.appendChild(count);wrap.appendChild(delBtn);row.appendChild(wrap);
-  });updateSlotButtons();
+function decodeBackup(text){
+ const doc=JSON.parse(text),d=doc.data;
+ const fail=()=>{throw Error(t('Ungültige Sicherungsdatei|Invalid backup file|Copia no válida'))};
+ if(doc.format!=='pizza-erp'||doc.version!==2||!d)fail();
+ for(const k of ['mat','loc','stock','bp','bom','orders','routes'])if(!Array.isArray(d[k]))fail();
+ const string=x=>typeof x==='string'&&x.trim().length>0;
+ const positive=x=>Number.isFinite(x)&&x>0;
+ const materials=new Map(d.mat.map(m=>[m.id,m])),partners=new Map(d.bp.map(p=>[p.id,p]));
+ if(materials.size!==d.mat.length||partners.size!==d.bp.length||!d.loc.includes('0001')||d.loc.some(l=>!string(l))||new Set(d.loc).size!==d.loc.length)fail();
+ if(d.mat.some((m,i)=>m.id!=='M'+String(i+1).padStart(4,'0')||!string(m.name)||!units.includes(m.unit)||!['E','F'].includes(m.kind)||(m.minimum!==undefined&&!(Number.isFinite(m.minimum)&&m.minimum>=0))||(m.skip!==undefined&&typeof m.skip!=='boolean')))fail();
+ if(d.bp.some((p,i)=>p.id!=='P'+(i+1)||!string(p.name)||!['C','S'].includes(p.role)))fail();
+ if(d.stock.some(x=>!materials.has(x.m)||!d.loc.includes(x.loc)||!positive(x.qty)))fail();
+ if(d.orders.some(x=>!materials.has(x.m)||partners.get(x.bp)?.role!=='C'||!string(x.date)||!positive(x.qty)))fail();
+ if(d.routes.some(x=>!materials.has(x.m)||!string(x.work)||!string(x.name)||!positive(Number(x.min))))fail();
+ if(d.bom.some(x=>materials.get(x.parent)?.kind!=='E'||!materials.has(x.child)||!positive(x.qty)))fail();
+ const original=db;
+ try{db=d;const result=plan();d.plan=d.plan===null?null:result}finally{db=original}
+ return d;
 }
-function updateSlotButtons(){
-  DAYS.forEach((d,i)=>{const slot=savedSlots[i];const pkgs=slot&&slot.packages?slot.packages:(Array.isArray(slot)?slot:null);const filled=pkgs&&pkgs.length>0;document.getElementById('slot-btn-'+i).className='slot-btn'+(filled?' filled':'');document.getElementById('slot-btn-'+i).textContent=d;document.getElementById('slot-count-'+i).textContent=filled?pkgs.length+' Pkt':'leer';document.getElementById('slot-del-'+i).className='slot-del'+(filled?' has-data':'');});
+async function restoreBackup(event){
+ const file=event.target.files[0];if(!file)return;
+ const prior=localStorage.getItem(key);
+ try{
+  const data=decodeBackup(await file.text());
+  if(!confirm(t('Aktuellen Datenstand durch diese Sicherung ersetzen?|Replace current data with this backup?|¿Reemplazar los datos actuales con esta copia?')+' ('+data.mat.length+' '+t('Materialien|materials|materiales')+')'))return;
+  if(localStorage.getItem(key)!==prior)throw Error(t('Daten geändert. Erneut versuchen.|Data changed. Retry.|Datos modificados. Vuelve a intentarlo.'));
+  localStorage.setItem(key,JSON.stringify(data));db=data;go('BACKUP');
+  $('#msg').textContent=t('Sicherung wiederhergestellt|Backup restored|Copia restaurada');
+ }catch(err){$('#msg').textContent=err.message}finally{event.target.value=''}
 }
-function askDeleteSlot(i){pendingDeleteSlot=i;hideSlotConfirm();hidePicker();document.getElementById('slotConfirmText').textContent=DAYS[i]+': Gespeicherte Liste wirklich leeren?';document.getElementById('slotConfirmYes').onclick=()=>confirmDeleteSlot();document.getElementById('slotConfirm').className='slot-confirm show';}
-function confirmDeleteSlot(){if(pendingDeleteSlot>=0){savedSlots[pendingDeleteSlot]=null;updateSlotButtons();lsSave();document.getElementById('hint').textContent=DAYS[pendingDeleteSlot]+': Speicher geleert.';pendingDeleteSlot=-1;}hideSlotConfirm();}
-function hideSlotConfirm(){document.getElementById('slotConfirm').className='slot-confirm';}
-function showSavePicker(){
-  const slots=document.getElementById('pickerSlots');slots.innerHTML='';
-  DAYS.forEach((d,i)=>{const slot=savedSlots[i];const pkgs=slot&&slot.packages?slot.packages:(Array.isArray(slot)?slot:null);const filled=pkgs&&pkgs.length>0;const btn=document.createElement('button');btn.className='picker-slot'+(filled?' filled':'');btn.innerHTML=d+'<span class="ps-count">'+(filled?pkgs.length+' Pkt':'leer')+'</span>';btn.onclick=()=>saveToSlot(i);slots.appendChild(btn);});
-  document.getElementById('picker').className='picker show';document.getElementById('confirmBox').className='confirm-box';hideSlotConfirm();
-}
-function hidePicker(){document.getElementById('picker').className='picker';}
-function saveToSlot(i){savedSlots[i]={packages:JSON.parse(JSON.stringify(packages)),done:[...doneSet],rArr:[...rSet],bArr:[...bSet],routeIdx:activeRouteIdx};updateSlotButtons();lsSave();hidePicker();document.getElementById('hint').textContent='Gespeichert unter '+DAYS[i]+' ('+packages.length+' Pakete)';}
-function loadSlot(i){
-  const slot=savedSlots[i];
-  const pkgs=slot&&slot.packages ? slot.packages : (Array.isArray(slot)&&slot.length ? slot : null);
-  if(!pkgs||!pkgs.length){document.getElementById('hint').textContent=DAYS[i]+': noch kein Eintrag gespeichert.';return;}
-  packages=JSON.parse(JSON.stringify(pkgs));
-  doneSet=slot.done ? new Set(slot.done) : new Set();
-  rSet=slot.rArr ? new Set(slot.rArr) : new Set();
-  bSet=slot.bArr ? new Set(slot.bArr) : new Set();
-  // Gangfolge wiederherstellen falls gespeichert
-  if(typeof slot.routeIdx==='number' && slot.routeIdx!==activeRouteIdx){
-    activeRouteIdx=slot.routeIdx;
-    ROUTE=GANGFOLGEN[activeRouteIdx].route;
-  ALIASES=(GANGFOLGEN[activeRouteIdx]&&GANGFOLGEN[activeRouteIdx].aliases)||{};
-    document.getElementById('gangfolgeLabel').textContent=GANGFOLGEN[activeRouteIdx].name;
-    buildGangSelectorBtns();
-    buildGangList();
-  }
-  renderList();updateHighlights();applyRBClasses();
-  document.getElementById('resultCard').className='result-card';
-  ['resultAddr','resultPos','resultBetween','resultNotFound','resultDeleted'].forEach(id=>document.getElementById(id).textContent='');
-  document.getElementById('hint').textContent=DAYS[i]+' geladen ('+packages.length+' Pakete) – Gangfolge: '+GANGFOLGEN[activeRouteIdx].name;
-  hidePicker();hideSlotConfirm();
-}
-function updateHighlights(){
-  const countMap={};packages.forEach(([s,h])=>{const idx=findIdx(s,h);if(idx>=0)countMap[idx]=(countMap[idx]||0)+1;});
-  ROUTE.forEach((_,i)=>{const el=document.getElementById('gang-'+i);if(!el)return;el.classList.remove('highlight');const bc=document.getElementById('badge-count-'+i);if(bc)bc.textContent='';});
-  Object.entries(countMap).forEach(([idx,cnt])=>{const el=document.getElementById('gang-'+idx);if(!el)return;el.classList.add('highlight');const bc=document.getElementById('badge-count-'+idx);if(bc)bc.textContent='('+cnt+')';});
-  applyGangClasses();
-  applyRBClasses();
-}
-function resetUI(){document.getElementById('resultCard').className='result-card';['resultAddr','resultPos','resultBetween','resultNotFound','resultDeleted'].forEach(id=>document.getElementById(id).textContent='');document.getElementById('hint').textContent='Taste druecken, dann sprechen';document.getElementById('listSection').style.display='none';document.getElementById('confirmBox').className='confirm-box';hidePicker();hideSlotConfirm();updateHighlights();}
-function parseNum(t){t=t.toLowerCase().replace(/\u00df/g,'ss');const m=t.match(/(\d+)/);if(m)return parseInt(m[1]);for(const[w,v]of Object.entries(ZAHLEN))if(t.includes(w))return v;return null;}
-function parseAddr(text){
-  let t=text.toLowerCase().replace(/\u00df/g,'ss')
-    .replace(/\bzwei\s*hundert\s*drei\b/g,'203').replace(/\bzwei\s*hundert\s*siebenundzwanzig\b/g,'227')
-    .replace(/\bachtundfuenfzig\b/g,'58').replace(/(\d+)\s+bis\s+(\d+)/g,'$1-$2').replace(/\bsiebzig\b/g,'70').replace(/\bachtzig\b/g,'80')
-    .replace(/\bneunzig\b/g,'90').replace(/\bsechzig\b/g,'60').replace(/\bfuenfzig\b/g,'50')
-    .replace(/\bvierzig\b/g,'40').replace(/\bdreissig\b/g,'30').replace(/\bzwanzig\b/g,'20')
-    .replace(/\bzehn\b/g,'10').replace(/\belf\b/g,'11').replace(/\bzwoelf\b/g,'12')
-    .replace(/\bdreizehn\b/g,'13').replace(/\bvierzehn\b/g,'14').replace(/\bfuenfzehn\b/g,'15')
-    .replace(/\bsechzehn\b/g,'16').replace(/\bsiebzehn\b/g,'17').replace(/\bachtzehn\b/g,'18').replace(/\bneunzehn\b/g,'19')
-    .replace(/\beinundzwanzig\b/g,'21').replace(/\bzweiundzwanzig\b/g,'22').replace(/\bdreiundzwanzig\b/g,'23').replace(/\bvierundzwanzig\b/g,'24')
-    .replace(/\bfuenfundzwanzig\b/g,'25').replace(/\bsechsundzwanzig\b/g,'26').replace(/\bsiebenundzwanzig\b/g,'27').replace(/\bachtundzwanzig\b/g,'28').replace(/\bneunundzwanzig\b/g,'29')
-    .replace(/\beinunddreissig\b/g,'31').replace(/\bzweiunddreissig\b/g,'32').replace(/\bdreiunddreissig\b/g,'33').replace(/\bvierunddreissig\b/g,'34')
-    .replace(/\bfuenfunddreissig\b/g,'35').replace(/\bsechsunddreissig\b/g,'36').replace(/\bsiebenunddreissig\b/g,'37').replace(/\bachtunddreissig\b/g,'38').replace(/\bneununddreissig\b/g,'39')
-    .replace(/\beinundvierzig\b/g,'41').replace(/\bzweiundvierzig\b/g,'42').replace(/\bdreiundvierzig\b/g,'43').replace(/\bvierundvierzig\b/g,'44')
-    .replace(/\bfuenfundvierzig\b/g,'45').replace(/\bsechsundvierzig\b/g,'46').replace(/\bsiebenundvierzig\b/g,'47').replace(/\bachtundvierzig\b/g,'48').replace(/\bneunundvierzig\b/g,'49')
-    .replace(/\beins\b/g,'1').replace(/\bzwei\b/g,'2').replace(/\bdrei\b/g,'3').replace(/\bvier\b/g,'4')
-    .replace(/\bfuenf\b/g,'5').replace(/\bsechs\b/g,'6').replace(/\bsieben\b/g,'7').replace(/\bacht\b/g,'8').replace(/\bneun\b/g,'9');
-  let street=null,num=null;
-  for(const[k,v]of Object.entries(ALIASES))if(t.includes(k)){street=v;break;}
-  const m=t.match(/(\d+\s*[a-d]?(?:\s*-\s*\d+)?)/);if(m)num=m[1].replace(/\s/g,'');
-  // Adress-Aliase: Einzelnummern auf Bereichsadressen umleiten
-  // Solmsstr. 83-91
-  if(street==='Solmsstr.'&&['83','91'].includes(num)) num='83-91';
-  // Solmsstr. 27-37
-  if(street==='Solmsstr.'&&['27','28','29','30','31','32','33','34','35','36','37'].includes(num)) num='27-37';
-  // Franklinstr. 61-63
-  if(street==='Franklinstr.'&&['61','63'].includes(num)) num='61-63';
-  // Kreuznacher Str. 51-52
-  if(street==='Kreuznacher Str.'&&['51','52'].includes(num)) num='51-52';
-  return(street&&num)?[street,num]:null;
-}
-function findIdx(s,n){return ROUTE.findIndex(([rs,rh])=>rs===s&&rh.toLowerCase()===n.toLowerCase());}
-function insert(street,num){const ri=findIdx(street,num);if(ri===-1)return null;let pos=packages.length;for(let i=0;i<packages.length;i++)if(ri<findIdx(packages[i][0],packages[i][1])){pos=i;break;}packages.splice(pos,0,[street,num]);return pos;}
-function renderResult(street,num,pos){
-  document.getElementById('resultCard').className='result-card show';
-  document.getElementById('resultDeleted').textContent='';document.getElementById('resultAddr').textContent=street+' '+num;
-  document.getElementById('resultNotFound').textContent='';document.getElementById('resultBetween').textContent='';
-  if(pos===null){document.getElementById('resultPos').textContent='';document.getElementById('resultNotFound').textContent='Nicht gefunden.';return;}
-  const total=packages.length;document.getElementById('resultPos').textContent='Position '+(pos+1)+' von '+total;
-  let b='';
-  if(pos===0&&total===1)b='Erstes Paket';
-  else if(pos===0)b='Vorne (vor '+packages[1][0]+' '+packages[1][1]+')';
-  else if(pos===total-1)b='Hinten (nach '+packages[pos-1][0]+' '+packages[pos-1][1]+')';
-  else b='Zw. '+packages[pos-1][0]+' '+packages[pos-1][1]+' + '+packages[pos+1][0]+' '+packages[pos+1][1];
-  document.getElementById('resultBetween').textContent=b;renderList();updateHighlights();
-}
-function renderList(){
-  const sec=document.getElementById('listSection'),list=document.getElementById('pkgList');
-  document.getElementById('listCount').textContent=packages.length;
-  if(!packages.length){sec.style.display='none';return;}
-  sec.style.display='block';list.innerHTML='';
-  packages.forEach(([s,h],i)=>{const el=document.createElement('div');el.className='pkg-item';el.innerHTML='<span class="pkg-num">'+(i+1)+'.</span><span class="pkg-addr"><svg width="12" height="12"><use href="#ico-package"/></svg>'+s+' '+h+'</span>';list.appendChild(el);});
-}
-function askClear(){hidePicker();hideSlotConfirm();document.getElementById('confirmBox').className='confirm-box show';}
-function cancelClear(){document.getElementById('confirmBox').className='confirm-box';}
-function clearAll(){packages=[];doneSet=new Set();rSet=new Set();bSet=new Set();lsSave();resetUI();applyRBClasses();}
-function onAdd(text){
-  document.getElementById('hint').textContent=text;
-  document.getElementById('resultDeleted').textContent='';
-  const p=parseAddr(text);
-  if(!p){
-    document.getElementById('resultCard').className='result-card show';
-    document.getElementById('resultAddr').textContent=text;
-    document.getElementById('resultPos').textContent='';
-    document.getElementById('resultBetween').textContent='';
-    document.getElementById('resultNotFound').textContent='Nicht erkannt.';
-    return;
-  }
-  renderResult(p[0],p[1],insert(p[0],p[1]));
-}
-
-function populateStreets(){
-  const sel=document.getElementById('streetSelect');
-  const current=sel.value;
-  // Get unique streets in route order
-  const streets=[];
-  const seen=new Set();
-  ROUTE.forEach(([s])=>{if(!seen.has(s)){seen.add(s);streets.push(s);}});
-  sel.innerHTML='<option value="">-- Straße --</option>';
-  streets.forEach(s=>{
-    const opt=document.createElement('option');
-    opt.value=s; opt.textContent=s;
-    if(s===current) opt.selected=true;
-    sel.appendChild(opt);
-  });
-}
-
-// Manual toggle via addEventListener (CSP-sicher)
-function toggleManual(){
-  const panel=document.getElementById('manualSelects');
-  const btn=document.getElementById('manualToggle');
-  const isOpen=panel.classList.contains('show');
-  if(isOpen){panel.classList.remove('show');btn.classList.remove('open');}
-  else{panel.classList.add('show');btn.classList.add('open');populateStreets();}
-}
-
-function populateStreets(){
-  const sel=document.getElementById('streetSelect');
-  const current=sel.value;
-  const streets=[];
-  const seen=new Set();
-  ROUTE.forEach(([s])=>{if(!seen.has(s)){seen.add(s);streets.push(s);}});
-  sel.innerHTML='<option value="">-- Straße --</option>';
-  streets.forEach(s=>{
-    const opt=document.createElement('option');
-    opt.value=s;opt.textContent=s;
-    if(s===current)opt.selected=true;
-    sel.appendChild(opt);
-  });
-}
-
-function onStreetChange(){
-  const street=document.getElementById('streetSelect').value;
-  const numSel=document.getElementById('numSelect');
-  const addBtn=document.getElementById('manualAddBtn');
-  numSel.innerHTML='<option value="">-- Hausnummer --</option>';
-  numSel.disabled=!street;
-  addBtn.disabled=true;
-  if(!street) return;
-  // Hausnummern sammeln und numerisch sortieren
-  const nums=[];
-  ROUTE.forEach(([s,h])=>{ if(s===street) nums.push(h); });
-  nums.sort((a,b)=>{
-    const na=parseInt(a), nb=parseInt(b);
-    if(na!==nb) return na-nb;
-    return a.localeCompare(b); // z.B. 16 vor 16a
-  });
-  nums.forEach(h=>{
-    const opt=document.createElement('option');
-    opt.value=h; opt.textContent=h;
-    numSel.appendChild(opt);
-  });
-}
-
-function manualAdd(mode){
-  const street=document.getElementById('streetSelect').value;
-  const num=document.getElementById('numSelect').value;
-  if(!street||!num) return;
-  const idx=findIdx(street,num);
-  if(mode==='pkg'){
-    const pos=insert(street,num);
-    renderResult(street,num,pos);
-  } else if(mode==='del'){
-    // Paket löschen
-    const pi=packages.findIndex(([s,h])=>s===street&&h.toLowerCase()===num.toLowerCase());
-    if(pi>=0){
-      packages.splice(pi,1);
-      document.getElementById('hint').textContent='Geloescht: '+street+' '+num;
-      if(!packages.length)resetUI();else{renderList();updateHighlights();}
-    } else {
-      document.getElementById('hint').textContent='Nicht in Liste: '+street+' '+num;
-    }
-  } else if(mode==='r'){
-    if(idx>=0){rSet.add(idx);applyRBClasses();document.getElementById('hint').textContent='R markiert: '+street+' '+num;}
-    else{document.getElementById('hint').textContent='Adresse nicht gefunden.';}
-  } else if(mode==='b'){
-    if(idx>=0){bSet.add(idx);applyRBClasses();document.getElementById('hint').textContent='ZA markiert: '+street+' '+num;}
-    else{document.getElementById('hint').textContent='Adresse nicht gefunden.';}
-  } else if(mode==='delR'){
-    if(idx>=0&&rSet.has(idx)){rSet.delete(idx);applyRBClasses();document.getElementById('hint').textContent='R geloescht: '+street+' '+num;}
-    else{document.getElementById('hint').textContent='Kein R: '+street+' '+num;}
-  } else if(mode==='delB'){
-    if(idx>=0&&bSet.has(idx)){bSet.delete(idx);applyRBClasses();document.getElementById('hint').textContent='ZA geloescht: '+street+' '+num;}
-    else{document.getElementById('hint').textContent='Kein ZA: '+street+' '+num;}
-  }
-  document.getElementById('numSelect').value='';
-  ['manualAddBtn','manualAddBtnR','manualAddBtnB','manualDelBtn','manualDelBtnR','manualDelBtnB'].forEach(id=>{
-    const el=document.getElementById(id);if(el)el.disabled=true;
-  });
-}
-
-// Enable add button when number selected
-document.addEventListener('change',function(e){
-  if(e.target.id==='numSelect'){
-    const v=!!e.target.value;
-    ['manualAddBtn','manualAddBtnR','manualAddBtnB','manualDelBtn','manualDelBtnR','manualDelBtnB'].forEach(id=>{
-      const el=document.getElementById(id);if(el)el.disabled=!v;
-    });
-  }
-});
-
-function onR(text){
-  document.getElementById('hint').textContent=text;
-  const p=parseAddr(text);
-  if(!p){document.getElementById('hint').textContent='Nicht erkannt: '+text;}
-  else {
-    const idx=findIdx(p[0],p[1]);
-    if(idx>=0){rSet.add(idx);applyRBClasses();document.getElementById('hint').textContent='R markiert: '+p[0]+' '+p[1];}
-    else{document.getElementById('hint').textContent='Nicht gefunden: '+p[0]+' '+p[1];}
-  }
-  // Dauermodus: automatisch neu starten wenn noch aktiv
-  if(lisR && recR){ setTimeout(()=>{ try{recR.start();}catch(e){} },300); }
-}
-
-function onB(text){
-  document.getElementById('hint').textContent=text;
-  const p=parseAddr(text);
-  if(!p){document.getElementById('hint').textContent='Nicht erkannt: '+text;}
-  else {
-    const idx=findIdx(p[0],p[1]);
-    if(idx>=0){bSet.add(idx);applyRBClasses();document.getElementById('hint').textContent='ZA markiert: '+p[0]+' '+p[1];}
-    else{document.getElementById('hint').textContent='Nicht gefunden: '+p[0]+' '+p[1];}
-  }
-  // Dauermodus: automatisch neu starten wenn noch aktiv
-  if(lisB && recB){ setTimeout(()=>{ try{recB.start();}catch(e){} },300); }
-}
-
-function onDel(text){
-  document.getElementById('hint').textContent=text;
-  const n=parseNum(text);
-  document.getElementById('resultCard').className='result-card show';
-  ['resultAddr','resultPos','resultBetween','resultNotFound','resultDeleted'].forEach(id=>document.getElementById(id).textContent='');
-  if(n===null||n<1||n>packages.length){document.getElementById('resultNotFound').textContent='Position nicht erkannt.';return;}
-  const del=packages[n-1];packages.splice(n-1,1);
-  document.getElementById('resultDeleted').textContent='Pos. '+n+' geloescht: '+del[0]+' '+del[1];
-  if(!packages.length)setTimeout(resetUI,1500);else{renderList();updateHighlights();}
-}
-
-function onDelR(text){
-  document.getElementById('hint').textContent=text;
-  const p=parseAddr(text);
-  if(!p){document.getElementById('hint').textContent='Nicht erkannt: '+text;return;}
-  const idx=findIdx(p[0],p[1]);
-  if(idx>=0&&rSet.has(idx)){
-    rSet.delete(idx);applyRBClasses();
-    document.getElementById('hint').textContent='R geloescht: '+p[0]+' '+p[1];
-  } else {
-    document.getElementById('hint').textContent='Kein R gefunden: '+p[0]+' '+p[1];
-  }
-}
-
-function onDelB(text){
-  document.getElementById('hint').textContent=text;
-  const p=parseAddr(text);
-  if(!p){document.getElementById('hint').textContent='Nicht erkannt: '+text;return;}
-  const idx=findIdx(p[0],p[1]);
-  if(idx>=0&&bSet.has(idx)){
-    bSet.delete(idx);applyRBClasses();
-    document.getElementById('hint').textContent='ZA geloescht: '+p[0]+' '+p[1];
-  } else {
-    document.getElementById('hint').textContent='Kein ZA gefunden: '+p[0]+' '+p[1];
-  }
-}
-
-function toggleListen(mode){
-  // Stop all others first
-  if(mode!=='add'&&lisAdd&&recAdd) recAdd.stop();
-  if(mode!=='del'&&lisDel&&recDel) recDel.stop();
-  if(mode!=='r'&&lisR&&recR) recR.stop();
-  if(mode!=='b'&&lisB&&recB) recB.stop();
-  if(mode==='add'){if(lisAdd&&recAdd){recAdd.stop();return;}if(recAdd)recAdd.start();}
-  else if(mode==='del'){if(lisDel&&recDel){recDel.stop();return;}if(recDel)recDel.start();}
-  else if(mode==='r'){
-    if(lisR&&recR){lisR=false;recR.stop();return;}
-    lisR=true;if(recR)recR.start();
-  }
-  else if(mode==='b'){
-    if(lisB&&recB){lisB=false;recB.stop();return;}
-    lisB=true;if(recB)recB.start();
-  }
-}
-window.addEventListener('load',()=>{
-  lsLoad();
-  ROUTE=GANGFOLGEN[activeRouteIdx].route;
-  ALIASES=(GANGFOLGEN[activeRouteIdx]&&GANGFOLGEN[activeRouteIdx].aliases)||{};
-  document.getElementById('gangfolgeLabel').textContent=GANGFOLGEN[activeRouteIdx].name;
-  buildGangSelectorBtns();buildGangList();buildSlotRow();
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){document.getElementById('no-support').style.display='block';document.getElementById('micBtn').style.display='none';document.getElementById('delBtn').style.display='none';return;}
-  recAdd=new SR();recAdd.lang='de-DE';recAdd.interimResults=false;recAdd.maxAlternatives=3;
-  recAdd.onstart=()=>{lisAdd=true;document.getElementById('micBtn').className='mic-btn listening';document.getElementById('micLabel').textContent='Zuhoeren...';document.getElementById('hint').textContent='Adresse sprechen...';};
-  recAdd.onend=()=>{lisAdd=false;document.getElementById('micBtn').className='mic-btn';document.getElementById('micLabel').textContent='Adresse sprechen';};
-  recAdd.onresult=(e)=>onAdd(e.results[0][0].transcript);
-  recAdd.onerror=(e)=>{document.getElementById('hint').textContent='Fehler: '+e.error;};
-  recDel=new SR();recDel.lang='de-DE';recDel.interimResults=false;recDel.maxAlternatives=3;
-  recDel.onstart=()=>{lisDel=true;document.getElementById('delBtn').className='del-btn listening';document.getElementById('delIcon').setAttribute('href','#ico-mic');document.getElementById('delLabel').textContent='Zuhoeren...';document.getElementById('hint').textContent='Z.B. "sieben" sprechen...';};
-  recDel.onend=()=>{lisDel=false;document.getElementById('delBtn').className='del-btn';document.getElementById('delIcon').setAttribute('href','#ico-mic-off');document.getElementById('delLabel').textContent='Position loeschen';};
-  recDel.onresult=(e)=>onDel(e.results[0][0].transcript);
-  recDel.onerror=(e)=>{document.getElementById('hint').textContent='Fehler: '+e.error;};
-
-
-  // ── R/B Einzel-Modus (wie Adresse sprechen) ────────────
-  let activeRB = null;
-
-  function stopRB(){
-    activeRB=null;
-    if(recR)try{recR.stop();}catch(e){}
-    if(recB)try{recB.stop();}catch(e){}
-    ['recRBtn','recBBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.className='rec-btn';});
-    ['delRBtn','delBBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.className='del-btn';});
-    ['recRIcon','recBIcon','delRIcon','delBIcon'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('href','#ico-mic-off');});
-    document.getElementById('recRLabel').textContent='Einschreiben (R)';
-    document.getElementById('recBLabel').textContent='ZA (hinzufügen)';
-    if(document.getElementById('delRLabel'))document.getElementById('delRLabel').textContent='Einschreiben loeschen (R)';
-    if(document.getElementById('delBLabel'))document.getElementById('delBLabel').textContent='ZA (löschen)';
-    document.getElementById('hint').textContent='Taste druecken, dann sprechen';
-  }
-
-  window.toggleListen = function(mode){
-    // R/B Eingabe und Lösch-Modi
-    if(mode==='r'||mode==='b'||mode==='delR'||mode==='delB'){
-      if(activeRB===mode){ stopRB(); return; }
-      startRB(mode);
-      return;
-    }
-    // Normaler add/del Modus
-    stopRB();
-    if(mode==='add'){
-      if(lisDel&&recDel)recDel.stop();
-      if(lisAdd&&recAdd){recAdd.stop();return;}
-      if(recAdd)recAdd.start();
-    } else if(mode==='del'){
-      if(lisAdd&&recAdd)recAdd.stop();
-      if(lisDel&&recDel){recDel.stop();return;}
-      if(recDel)recDel.start();
-    }
-  };
-
-  recR = new SR();
-  recR.lang='de-DE'; recR.interimResults=false; recR.maxAlternatives=3;
-  recR.onstart=()=>{
-    document.getElementById('recRBtn').className='rec-btn listening-r';
-    document.getElementById('recRIcon').setAttribute('href','#ico-mic');
-    document.getElementById('recRLabel').textContent='Zuhoeren (R)...';
-    document.getElementById('hint').textContent='Einschreiben-Adresse sprechen...';
-  };
-  recR.onresult=(e)=>{
-    const text=e.results[0][0].transcript;
-    document.getElementById('hint').textContent=text;
-    const p=parseAddr(text);
-    if(!p){ document.getElementById('hint').textContent='Nicht erkannt: '+text; }
-    else {
-      const idx=findIdx(p[0],p[1]);
-      if(idx>=0){ rSet.add(idx); applyRBClasses(); document.getElementById('hint').textContent='R markiert: '+p[0]+' '+p[1]; }
-      else { document.getElementById('hint').textContent='Nicht gefunden: '+p[0]+' '+p[1]; }
-    }
-  };
-  recR.onend=()=>{ activeRB=null; document.getElementById('recRBtn').className='rec-btn'; document.getElementById('recRIcon').setAttribute('href','#ico-mic-off'); document.getElementById('recRLabel').textContent='Einschreiben (R)'; };
-  recR.onerror=(e)=>{ if(e.error!=='no-speech') document.getElementById('hint').textContent='Fehler: '+e.error; activeRB=null; document.getElementById('recRBtn').className='rec-btn'; document.getElementById('recRIcon').setAttribute('href','#ico-mic-off'); document.getElementById('recRLabel').textContent='Einschreiben (R)'; };
-
-  recB = new SR();
-  recB.lang='de-DE'; recB.interimResults=false; recB.maxAlternatives=3;
-  recB.onstart=()=>{
-    document.getElementById('recBBtn').className='rec-btn listening-b';
-    document.getElementById('recBIcon').setAttribute('href','#ico-mic');
-    document.getElementById('recBLabel').textContent='Zuhoeren (B)...';
-    document.getElementById('hint').textContent='Behoerdlich-Adresse sprechen...';
-  };
-  recB.onresult=(e)=>{
-    const text=e.results[0][0].transcript;
-    document.getElementById('hint').textContent=text;
-    const p=parseAddr(text);
-    if(!p){ document.getElementById('hint').textContent='Nicht erkannt: '+text; }
-    else {
-      const idx=findIdx(p[0],p[1]);
-      if(idx>=0){ bSet.add(idx); applyRBClasses(); document.getElementById('hint').textContent='ZA markiert: '+p[0]+' '+p[1]; }
-      else { document.getElementById('hint').textContent='Nicht gefunden: '+p[0]+' '+p[1]; }
-    }
-  };
-  recB.onend=()=>{ activeRB=null; document.getElementById('recBBtn').className='rec-btn'; document.getElementById('recBIcon').setAttribute('href','#ico-mic-off'); document.getElementById('recBLabel').textContent='ZA (hinzufügen)'; };
-  recB.onerror=(e)=>{ if(e.error!=='no-speech') document.getElementById('hint').textContent='Fehler: '+e.error; activeRB=null; document.getElementById('recBBtn').className='rec-btn'; document.getElementById('recBIcon').setAttribute('href','#ico-mic-off'); document.getElementById('recBLabel').textContent='ZA (hinzufügen)'; };
-
-  let recDelR=new SR(), recDelB=new SR();
-  recDelR.lang='de-DE';recDelR.interimResults=false;recDelR.maxAlternatives=3;
-  recDelR.onstart=()=>{document.getElementById('delRBtn').className='del-btn listening';document.getElementById('delRIcon').setAttribute('href','#ico-mic');document.getElementById('delRLabel').textContent='Zuhoeren (R loeschen)...';document.getElementById('hint').textContent='Adresse sprechen zum Loeschen des R...';};
-  recDelR.onresult=(e)=>{onDelR(e.results[0][0].transcript);};
-  recDelR.onend=()=>{activeRB=null;document.getElementById('delRBtn').className='del-btn';document.getElementById('delRIcon').setAttribute('href','#ico-mic-off');document.getElementById('delRLabel').textContent='Einschreiben loeschen (R)';};
-  recDelR.onerror=(e)=>{if(e.error!=='no-speech')document.getElementById('hint').textContent='Fehler: '+e.error;activeRB=null;};
-
-  recDelB.lang='de-DE';recDelB.interimResults=false;recDelB.maxAlternatives=3;
-  recDelB.onstart=()=>{document.getElementById('delBBtn').className='del-btn listening';document.getElementById('delBIcon').setAttribute('href','#ico-mic');document.getElementById('delBLabel').textContent='Zuhoeren (B loeschen)...';document.getElementById('hint').textContent='Adresse sprechen zum Loeschen des B...';};
-  recDelB.onresult=(e)=>{onDelB(e.results[0][0].transcript);};
-  recDelB.onend=()=>{activeRB=null;document.getElementById('delBBtn').className='del-btn';document.getElementById('delBIcon').setAttribute('href','#ico-mic-off');document.getElementById('delBLabel').textContent='ZA (löschen)';};
-  recDelB.onerror=(e)=>{if(e.error!=='no-speech')document.getElementById('hint').textContent='Fehler: '+e.error;activeRB=null;};
-
-  // recDelR/recDelB in startRB einbinden
-  const _origStartRB=startRB;
-  function startRB(mode){
-    stopRB(); activeRB=mode;
-    setTimeout(()=>{
-      try{
-        if(mode==='r') recR.start();
-        else if(mode==='b') recB.start();
-        else if(mode==='delR') recDelR.start();
-        else if(mode==='delB') recDelB.start();
-      }catch(e){}
-    },100);
-  }
-});
-
-// Service Worker deaktivieren und vorhandene entfernen
-if('serviceWorker' in navigator){
-  navigator.serviceWorker.getRegistrations().then(regs=>{
-    regs.forEach(r=>r.unregister());
-  });
-}
-</script>
-</body>
-</html>
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+$('#cmd').onsubmit=e=>{e.preventDefault();const p=e.target.querySelector('input').value.trim().toUpperCase();if(Object.hasOwn(names,p)){e.target.reset();go(p)}else $('#msg').textContent=t('Unbekannter Code|Unknown code|Código desconocido')};
+lang.onchange=()=>{localStorage.setItem('pizza.lang',lang.value);go(page)};
+document.addEventListener('submit',e=>{if(e.target.id!=='entry')return;e.preventDefault();const before=JSON.stringify(db),f=Object.fromEntries(new FormData(e.target));try{
+ if(localStorage.getItem(key)&&localStorage.getItem(key)!==before){db=JSON.parse(localStorage.getItem(key));render();throw Error(t('Daten geändert. Eingabe prüfen.|Data changed. Review entry.|Datos modificados. Revisa la entrada.'))}
+ for(const k of Object.keys(f)){f[k]=f[k].trim();if(!f[k])throw Error(t('Eingabe fehlt|Missing input|Falta un valor'))}
+ if(f.qty)f.qty=Number(f.qty);const duplicate=()=>{throw Error(t('Eintrag bereits vorhanden|Entry already exists|El registro ya existe'))};
+ switch(page){
+ case 'MM02':editMaterial(f);break;
+ case 'MM01':if(db.mat.some(m=>m.name.toLowerCase()===f.name.toLowerCase()))duplicate();db.mat.push({...f,id:'M'+String(db.mat.length+1).padStart(4,'0')});break;
+ case 'BP':if(db.bp.some(p=>p.name===f.name&&p.role===f.role))duplicate();db.bp.push({...f,id:'P'+(db.bp.length+1)});break;
+ case 'OX09':if(db.loc.includes(f.name)||db.loc.map(loc).includes(f.name))duplicate();db.loc.push(f.name);break;
+ case 'MIGO':db.stock.push(f);break;
+ case 'CS01':f.qty/=Number(f.base||1);delete f.base;if(db.bom.some(b=>b.parent===f.parent&&b.child===f.child))duplicate();db.bom.push(f);plan();break;
+ case 'CA01':db.routes.push(f);break;
+ case 'VA01':db.orders.push(f);break;
+ case 'MD02':db.plan=plan();break
+ }
+ if(['MM02','CS01','MIGO','VA01'].includes(page))db.plan=null;
+ localStorage.setItem(key,JSON.stringify(db));render();$('#msg').textContent=t('Gespeichert|Saved|Guardado');
+ }catch(err){db=JSON.parse(localStorage.getItem(key)||before);$('#msg').textContent=err.message}});
+render();
+</script></html>
